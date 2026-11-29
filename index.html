@@ -2207,6 +2207,20 @@ computePricesAt = function(ts) {
   return p;
 };
 
+// XRP-only simulated scenario, Oman time.
+const xrpNov29Start = Date.parse("2026-11-29T17:45:00+04:00");
+const xrpNov29Base = computePricesAt;
+computePricesAt = function(ts) {
+  const prices = xrpNov29Base(ts);
+  if (ts < xrpNov29Start) return prices;
+  const t = (ts-xrpNov29Start)/1000;
+  const phase = 0.55*Math.sin(t/110)+0.30*Math.sin(t/19)+0.15*Math.sin(t/3.7);
+  const blend = Math.min(1,t/90);
+  const price = 0.9450*(1-blend)+(0.9266+0.0234*phase)*blend;
+  prices.XRP = Number(Math.max(0.9032,Math.min(0.95,price)).toFixed(4));
+  return prices;
+};
+
 let lastMarketStatsUpdate = 0;
 
 function liveTick() {
