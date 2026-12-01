@@ -2187,7 +2187,10 @@ computePricesAt = function(ts) {
   const xrp = round("XRP", 0.95 + wave(840,0.018,0.2)+wave(93,0.008,1.1)+wave(8,0.003,0.4)+wave(1.7,0.001,0));
   const target = 28000 + wave(1100,530,0.4)+wave(137,280,1.7)+wave(11,100,0.5)+wave(2.1,35,0);
   const p = {XRP:xrp};
-  let fixed = coins.XRP.h*xrp, raw = 0;
+  // V3 calibration uses the holdings before the Dec 1 purchase.
+  // New XRP purchases change portfolio value, not the simulated prices of other assets.
+  const v3CalibrationXrpQty = 14796.541575;
+  let fixed = v3CalibrationXrpQty*xrp, raw = 0;
   const losers = [];
   for (const [k,c] of Object.entries(coins)) {
     if (k==="XRP") continue;
