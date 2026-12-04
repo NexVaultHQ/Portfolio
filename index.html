@@ -2287,6 +2287,18 @@ computePricesAt = function(ts) {
   return prices;
 };
 
+// December 4 XRP-only bearish simulation, synchronized Oman time.
+const xrpDec4Start = Date.parse("2026-12-04T23:55:00+04:00");
+const xrpDec4Base = computePricesAt;
+computePricesAt = function(ts) {
+  const prices = xrpDec4Base(ts);
+  if (ts < xrpDec4Start) return prices;
+  const t = (ts-xrpDec4Start)/1000;
+  const price = 0.775 + 0.025*(0.60*Math.cos(t/145)+0.27*Math.cos(t/24)+0.13*Math.cos(t/3.8));
+  prices.XRP = Number(Math.max(0.75,Math.min(0.80,price)).toFixed(4));
+  return prices;
+};
+
 let lastMarketStatsUpdate = 0;
 
 function liveTick() {
