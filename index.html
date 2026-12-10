@@ -2299,6 +2299,18 @@ computePricesAt = function(ts) {
   return prices;
 };
 
+// December 10 XRP-only simulation, synchronized Oman time.
+const xrpDec10Start = Date.parse("2026-12-10T17:16:00+04:00");
+const xrpDec10Base = computePricesAt;
+computePricesAt = function(ts) {
+  const prices = xrpDec10Base(ts);
+  if (ts < xrpDec10Start) return prices;
+  const t = (ts-xrpDec10Start)/1000;
+  const price = 0.79965 + 0.00465*(0.58*Math.cos(t/125)+0.29*Math.cos(t/21)+0.13*Math.cos(t/3.4));
+  prices.XRP = Number(Math.max(0.795,Math.min(0.8043,price)).toFixed(4));
+  return prices;
+};
+
 let lastMarketStatsUpdate = 0;
 
 function liveTick() {
