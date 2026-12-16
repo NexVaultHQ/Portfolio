@@ -2373,8 +2373,8 @@ computePricesAt = function(ts) {
   const altTarget=20103.65+55*Math.sin(t/181)+35*Math.sin(t/31)+20*Math.sin(t/6.3);
   const scale=altTarget/sum;
   for(const [k,g] of Object.entries(rallyDec16Gains)){
-    const delay=g>=.45?0:g>=.2?180:420;
-    const duration=g>=.45?600:g>=.2?1020:1380;
+    const delay=g>=.45?0:g>=.2?60:120;
+    const duration=g>=.45?360:g>=.2?420:480;
     const blend=smooth((t-delay)/duration);
     p[k]=round(k,rallyDec16Opening[k]*(1-blend)+raw[k]*scale*blend);
   }
