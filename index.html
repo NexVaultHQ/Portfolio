@@ -2343,6 +2343,44 @@ computePricesAt = function(ts) {
   return prices;
 };
 
+// Dec 16: illustrative altcoin rally, not real market data.
+// Fixed calibration quantities keep future purchases from changing simulated prices.
+const rallyDec16Start = 1797433090000;
+const rallyDec16Base = computePricesAt;
+const rallyDec16Anchor = {"XRP":0.7576,"WOTF":0.4064,"XST":0.01547,"NTDA":0.05919,"AROS":0.08226,"GOAF":0.0040662,"USWS":0.00001984,"BDOR":0.00006245,"GDOR":0.0002914,"USER":0.0007042,"GDNR":0.000604693,"IOF":0.0047783,"ATFS":0.0449313,"XTO":0.01209499,"AODT":0.00145281};
+const rallyDec16Qty = {"XRP":23994.966075,"WOTF":3494.21,"XST":63887.63,"NTDA":13271.79,"AROS":7980.63,"GOAF":367376.67,"USWS":38476337.91,"BDOR":16138068.5,"GDOR":1805451,"USER":1060201,"GDNR":2020040,"IOF":203351.121,"ATFS":26906.496,"XTO":185000.157548,"AODT":423028.313};
+const rallyDec16Gains = {"IOF":0.75,"GDNR":0.65,"XTO":0.6,"XST":0.55,"AODT":0.45,"BDOR":0.35,"USER":0.3,"GOAF":0.25,"WOTF":0.25,"ATFS":0.2,"GDOR":0.15,"AROS":0.12,"NTDA":0.1,"USWS":-0.05};
+const rallyDec16Opening = rallyDec16Base(rallyDec16Start);
+computePricesAt = function(ts) {
+  if (ts < rallyDec16Start) return rallyDec16Base(ts);
+  const t = (ts-rallyDec16Start)/1000;
+  const smooth = x => {x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+  const round = (k,v) => Number(v.toFixed(dp[k]));
+  const xTime = Math.max(0,t-120);
+  const x = 0.725+0.015*(0.57*Math.cos(xTime/137)+0.30*Math.cos(xTime/24)+0.13*Math.cos(xTime/4.1));
+  const p = {XRP:round("XRP",rallyDec16Opening.XRP*(1-smooth(t/120))+x*smooth(t/120))};
+  const raw = {};
+  let sum=0;
+  for(const [k,g] of Object.entries(rallyDec16Gains)){
+    const seed=[...k].reduce((a,ch)=>(a*31+ch.charCodeAt(0))%997,19);
+    const amp=g>=.45?.025:g>=.2?.018:.012;
+    const w=amp*(0.55*Math.sin(t/(72+seed%83)+seed)+0.32*Math.sin(t/(9+seed%19)+seed*.11)+0.13*Math.sin(t/(2.5+seed%4)+seed*.27));
+    raw[k]=rallyDec16Anchor[k]*(1+g)*(1+w);
+    sum+=rallyDec16Qty[k]*raw[k];
+  }
+  // Altcoin basket moves independently of XRP within a calibrated band.
+  // Actual portfolio total is always calculated from quantities times rounded prices.
+  const altTarget=20103.65+55*Math.sin(t/181)+35*Math.sin(t/31)+20*Math.sin(t/6.3);
+  const scale=altTarget/sum;
+  for(const [k,g] of Object.entries(rallyDec16Gains)){
+    const delay=g>=.45?0:g>=.2?180:420;
+    const duration=g>=.45?600:g>=.2?1020:1380;
+    const blend=smooth((t-delay)/duration);
+    p[k]=round(k,rallyDec16Opening[k]*(1-blend)+raw[k]*scale*blend);
+  }
+  return p;
+};
+
 let lastMarketStatsUpdate = 0;
 
 function liveTick() {
