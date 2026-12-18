@@ -2381,6 +2381,23 @@ computePricesAt = function(ts) {
   return p;
 };
 
+// Dec 18: XRP-only simulated transition over 60 seconds; altcoin scenarios unchanged.
+const xrpDec18Start = 1797602399745;
+const xrpDec18Base = computePricesAt;
+const xrpDec18Opening = xrpDec18Base(xrpDec18Start).XRP;
+computePricesAt = function(ts) {
+  const prices = xrpDec18Base(ts);
+  if (ts < xrpDec18Start) return prices;
+  const t = (ts-xrpDec18Start)/1000;
+  const z = Math.max(0,t-60);
+  const target = 0.7561+0.0039*(0.58*Math.cos(z/125)+0.29*Math.cos(z/21)+0.13*Math.cos(z/3.4));
+  const a = Math.min(1,t/60);
+  const blend = a*a*(3-2*a);
+  const price = xrpDec18Opening*(1-blend)+target*blend;
+  prices.XRP = Number((t>=60?Math.max(0.7522,Math.min(0.76,price)):price).toFixed(4));
+  return prices;
+};
+
 let lastMarketStatsUpdate = 0;
 
 function liveTick() {
