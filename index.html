@@ -2410,6 +2410,28 @@ computePricesAt = function(ts) {
   return prices;
 };
 
+// Dec 19: simulated 30-minute altcoin pullback, with distinct paths; XRP unchanged.
+const pullbackDec19Start = 1797663221857;
+const pullbackDec19Base = computePricesAt;
+const pullbackDec19Opening = pullbackDec19Base(pullbackDec19Start);
+const pullbackDec19Changes = {"WOTF":-0.12,"XST":-0.18,"NTDA":-0.09,"AROS":-0.15,"GOAF":0.03,"USWS":-0.22,"BDOR":-0.17,"GDOR":-0.08,"USER":-0.13,"GDNR":-0.06,"IOF":0.04,"ATFS":-0.11,"XTO":-0.19,"AODT":0.02};
+computePricesAt = function(ts) {
+  const prices = pullbackDec19Base(ts);
+  if (ts < pullbackDec19Start) return prices;
+  const t = (ts-pullbackDec19Start)/1000;
+  const u = Math.min(1,t/1800);
+  const blend = u*u*(3-2*u);
+  for (const [k,change] of Object.entries(pullbackDec19Changes)) {
+    const seed = [...k].reduce((x,c)=>(x*31+c.charCodeAt(0))%997,23);
+    const during = Math.sin(Math.PI*u)*(0.009*Math.sin(t/(38+seed%35))+0.004*Math.sin(t/(7+seed%9)));
+    const after = Math.max(0,t-1800);
+    const drift = 0.008*Math.sin(after/(85+seed%45))+0.004*Math.sin(after/(13+seed%11))+0.0015*Math.sin(after/(3+seed%4));
+    const factor = 1+change*blend+(t<1800?during:drift);
+    prices[k] = Number((pullbackDec19Opening[k]*factor).toFixed(dp[k]));
+  }
+  return prices;
+};
+
 let lastMarketStatsUpdate = 0;
 
 function liveTick() {
