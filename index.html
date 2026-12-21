@@ -2439,6 +2439,18 @@ computePricesAt = function(ts) {
   return prices;
 };
 
+// Dec 21: immediate XRP-only simulated range, independent of altcoin prices.
+const xrpDec21Start = 1797861437265;
+const xrpDec21Base = computePricesAt;
+computePricesAt = function(ts) {
+  const prices = xrpDec21Base(ts);
+  if (ts < xrpDec21Start) return prices;
+  const t = (ts-xrpDec21Start)/1000;
+  const price = 0.7616+0.0084*(0.58*Math.cos(t/125)+0.29*Math.cos(t/21)+0.13*Math.cos(t/3.4));
+  prices.XRP = Number(Math.max(0.7532,Math.min(0.77,price)).toFixed(4));
+  return prices;
+};
+
 let lastMarketStatsUpdate = 0;
 
 function liveTick() {
