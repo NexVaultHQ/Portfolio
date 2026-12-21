@@ -2451,6 +2451,27 @@ computePricesAt = function(ts) {
   return prices;
 };
 
+// Dec 21: 45-minute simulated altcoin recovery. XRP and ownership remain unchanged.
+const recoveryDec21Start = 1797861482005;
+const recoveryDec21Base = computePricesAt;
+const recoveryDec21Opening = recoveryDec21Base(recoveryDec21Start);
+const recoveryDec21Changes = {"WOTF":0.12,"XST":0.18,"NTDA":0.07,"AROS":0.11,"GOAF":0.05,"USWS":-0.03,"BDOR":0.14,"GDOR":0.09,"USER":0.13,"GDNR":0.16,"IOF":0.1,"ATFS":-0.02,"XTO":0.2,"AODT":0.08};
+computePricesAt = function(ts) {
+  const prices = recoveryDec21Base(ts);
+  if(ts < recoveryDec21Start) return prices;
+  const t=(ts-recoveryDec21Start)/1000;
+  const u=Math.min(1,t/2700);
+  const blend=u*u*(3-2*u);
+  for(const [k,change] of Object.entries(recoveryDec21Changes)) {
+    const seed=[...k].reduce((n,ch)=>(n*31+ch.charCodeAt(0))%997,29);
+    const during=Math.sin(Math.PI*u)*(0.009*Math.sin(t/(45+seed%51))+0.004*Math.sin(t/(8+seed%12)));
+    const after=Math.max(0,t-2700);
+    const drift=0.008*Math.sin(after/(87+seed%47))+0.004*Math.sin(after/(12+seed%13))+0.0015*Math.sin(after/(3+seed%5));
+    prices[k]=Number((recoveryDec21Opening[k]*(1+change*blend+(t<2700?during:drift))).toFixed(dp[k]));
+  }
+  return prices;
+};
+
 let lastMarketStatsUpdate = 0;
 
 function liveTick() {
