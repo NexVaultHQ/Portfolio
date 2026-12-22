@@ -2472,6 +2472,24 @@ computePricesAt = function(ts) {
   return prices;
 };
 
+// Dec 22: delayed simulated range for XRP and independently fluctuating altcoin basket.
+// Fixed calibration quantities prevent future purchases from silently changing simulated prices.
+const rangeDec22Start = 1797968448503;
+const rangeDec22Base = computePricesAt;
+const rangeDec22Qty = {"WOTF":3494.21,"XST":63887.63,"NTDA":13271.79,"AROS":7980.63,"GOAF":367376.67,"USWS":38476337.91,"BDOR":16138068.5,"GDOR":1805451,"USER":1060201,"GDNR":2020040,"IOF":203351.121,"ATFS":26906.496,"XTO":185000.157548,"AODT":423028.313};
+computePricesAt = function(ts) {
+  const prices = rangeDec22Base(ts);
+  if(ts < rangeDec22Start) return prices;
+  const t=(ts-rangeDec22Start)/1000;
+  const xrp=0.745+0.005*(0.58*Math.cos(t/137)+0.29*Math.cos(t/23)+0.13*Math.cos(t/3.9));
+  prices.XRP=Number(Math.max(0.74,Math.min(0.75,xrp)).toFixed(4));
+  const altTarget=20700+150*Math.sin(t/173)+100*Math.sin(t/32)+45*Math.sin(t/6.1);
+  const raw=Object.entries(rangeDec22Qty).reduce((a,[k,q])=>a+q*prices[k],0);
+  const scale=altTarget/raw;
+  for(const k of Object.keys(rangeDec22Qty)) prices[k]=Number((prices[k]*scale).toFixed(dp[k]));
+  return prices;
+};
+
 let lastMarketStatsUpdate = 0;
 
 function liveTick() {
