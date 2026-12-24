@@ -2514,6 +2514,29 @@ computePricesAt = function(ts) {
   return prices;
 };
 
+// Dec 24 adjustment: keep simulated AODT near its current price; shift upside to ATFS.
+const redirectDec24Start = 1798093518309;
+const redirectDec24Base = computePricesAt;
+const redirectDec24Opening = redirectDec24Base(redirectDec24Start);
+const redirectDec24Targets = {"WOTF":0.5597831841818321,"GOAF":0.005838694111958716,"ATFS":0.1118841338537727};
+const redirectDec24Aodt = 0.00239029;
+const redirectDec24Duration = 1708.877;
+computePricesAt = function(ts) {
+  const prices=redirectDec24Base(ts);
+  if(ts<redirectDec24Start) return prices;
+  const t=(ts-redirectDec24Start)/1000;
+  const u=Math.min(1,t/redirectDec24Duration);
+  const blend=u*u*(3-2*u);
+  prices.AODT=Number((redirectDec24Aodt*(1+0.005*Math.sin(t/93)+0.002*Math.sin(t/17))).toFixed(dp.AODT));
+  for(const [k,target] of Object.entries(redirectDec24Targets)){
+    const seed=[...k].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,17);
+    const z=Math.max(0,t-redirectDec24Duration);
+    const wiggle=t<redirectDec24Duration?Math.sin(Math.PI*u)*(0.008*Math.sin(t/(43+seed%35))+0.003*Math.sin(t/(9+seed%8))):0.006*Math.sin(z/(85+seed%40))+0.003*Math.sin(z/(12+seed%11));
+    prices[k]=Number(((redirectDec24Opening[k]*(1-blend)+target*blend)*(1+wiggle)).toFixed(dp[k]));
+  }
+  return prices;
+};
+
 let lastMarketStatsUpdate = 0;
 
 function liveTick() {
