@@ -2537,6 +2537,18 @@ computePricesAt = function(ts) {
   return prices;
 };
 
+// Dec 24 evening: immediate XRP-only simulated range, other asset paths unchanged.
+const xrpDec24EveningStart = 1798133043426;
+const xrpDec24EveningBase = computePricesAt;
+computePricesAt = function(ts) {
+  const prices=xrpDec24EveningBase(ts);
+  if (ts<xrpDec24EveningStart) return prices;
+  const t=(ts-xrpDec24EveningStart)/1000;
+  const price=0.795+0.015*(0.58*Math.sin(t/125)+0.29*Math.sin(t/21)+0.13*Math.sin(t/3.4));
+  prices.XRP=Number(Math.max(0.78,Math.min(0.81,price)).toFixed(4));
+  return prices;
+};
+
 let lastMarketStatsUpdate = 0;
 
 function liveTick() {
