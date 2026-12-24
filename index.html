@@ -2490,6 +2490,30 @@ computePricesAt = function(ts) {
   return prices;
 };
 
+// Dec 24: simulated differentiated altcoin rally toward 46k–47k total; XRP unchanged.
+// Price targets are fixed at authoring, so future holdings changes do not reprice assets.
+const rallyDec24Start = 1798093427186;
+const rallyDec24Base = computePricesAt;
+const rallyDec24Opening = rallyDec24Base(rallyDec24Start);
+const rallyDec24Targets = {"WOTF":0.6181654794646,"XST":0.02823707813233955,"NTDA":0.07836169800757847,"AROS":0.10876334324483154,"GOAF":0.0074310652334020014,"USWS":0.000017881119601592567,"BDOR":0.000098153010070567,"GDOR":0.0004143009142867903,"USER":0.0010828135419604396,"GDNR":0.00137403219738223,"IOF":0.011664665964639555,"ATFS":0.06265511495811273,"XTO":0.0244622191677097,"AODT":0.0036555000043224056};
+computePricesAt = function(ts) {
+  const prices = rallyDec24Base(ts);
+  if (ts < rallyDec24Start) return prices;
+  const t=(ts-rallyDec24Start)/1000;
+  const u=Math.min(1,t/1800);
+  for(const [k,target] of Object.entries(rallyDec24Targets)) {
+    const seed=[...k].reduce((a,c)=>(a*31+c.charCodeAt(0))%997,31);
+    const v=Math.pow(u,0.85+(seed%9)/20);
+    const blend=v*v*(3-2*v);
+    const during=Math.sin(Math.PI*u)*(0.009*Math.sin(t/(42+seed%41))+0.004*Math.sin(t/(8+seed%9)));
+    const z=Math.max(0,t-1800);
+    const after=0.006*Math.sin(z/(83+seed%53))+0.003*Math.sin(z/(13+seed%11))+0.001*Math.sin(z/(3+seed%4));
+    const base=rallyDec24Opening[k]*(1-blend)+target*blend;
+    prices[k]=Number((base*(1+(t<1800?during:after))).toFixed(dp[k]));
+  }
+  return prices;
+};
+
 let lastMarketStatsUpdate = 0;
 
 function liveTick() {
